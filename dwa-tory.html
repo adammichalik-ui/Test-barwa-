@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Analizator barwy mowy – 2 tory</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Barwa 2 tory">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0e1116">
+<style>
+:root{--bg:#0e1116;--card:#161b22;--line:#262d36;--tx:#e6edf3;--mu:#8b949e;--ac:#f5a524;--gr:#3fb950;--rd:#f85149;--bl:#58a6ff}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:760px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) 14px 60px}
+h1{font-size:20px;margin:6px 0 2px}
+h2{font-size:15px;margin:0 0 10px}
+h3{font-size:14px;margin:0 0 6px}
+.sub{color:var(--mu);margin:0 0 14px;font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+label{display:block;font-size:13px;color:var(--mu);margin:10px 0 4px}
+select,input[type=text],input[type=range]{width:100%}
+select,input[type=text]{background:#0d1117;color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:15px}
+.hint,.note{font-size:12.5px;color:var(--mu);margin:6px 0 0}
+.trk{background:#0d1117;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px}
+.trk .meter{height:8px;background:#161b22;border-radius:6px;overflow:hidden;margin-top:10px}
+.trk .meter i{display:block;height:100%;width:0;background:var(--gr)}
+.chain{font-size:12.5px;color:var(--bl);margin:6px 0 0}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px}
+#start{width:100%;padding:18px;font-size:20px;font-weight:700;background:var(--ac);color:#1a1200}
+#stop{width:100%;padding:14px;font-size:16px;font-weight:600;background:#30363d;color:var(--tx);margin-top:8px}
+.bar{height:8px;background:#0d1117;border-radius:6px;overflow:hidden;margin:12px 0 6px}
+.bar i{display:block;height:100%;width:0;background:var(--ac)}
+#status{font-size:14px;min-height:20px}
+canvas{width:100%;display:block}
+.read{background:#0d1117;border-radius:10px;padding:10px 12px;font-size:14px;color:#c9d1d9;margin-top:10px}
+.file{margin-top:12px;font-size:13px;color:var(--mu)}
+.file input{display:block;margin-top:6px;color:var(--mu);max-width:100%}
+details>summary{cursor:pointer;font-weight:600;font-size:15px;padding:2px 0}
+details.card>summary{margin-bottom:8px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:7px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;color:var(--mu);font-weight:500}
+td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.big{font-size:20px;font-weight:700;color:var(--ac)}
+.warn{background:#2a1d0a;border:1px solid #5a3d10;color:#f2cc8f;border-radius:10px;padding:9px 11px;font-size:13.5px;margin:6px 0}
+.err{background:#2d1114;border-color:#6b1f26;color:#ffa198}
+.ok{color:var(--gr)}.bad{color:var(--rd)}.mid{color:var(--ac)}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--mu);margin-top:6px}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
+.copy{width:100%;padding:13px;background:#21262d;color:var(--tx);font-weight:600;margin-top:6px}
+.sec{margin-top:14px}
+ul.n{margin:6px 0 0;padding-left:18px;font-size:12.5px;color:var(--mu)}
+</style>
+<link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAADTElEQVR4Xu3cPW4bSRSF0ZbhmIASAdqjluM9OtcKHDhUV/O9RrF+zwnHNYBB3flYbI799nj/OODMLy8LJcaBcZCnHCgHecqBcpCnHCgHecqBcpCnHCgHecqBcpCnHCgHecqBcpCnHCgHecqBcpCnHCgHecqBcpCnHCgHecqBcpCnHCgHecpB0W+vzYW/fx4/f/Xz63uTF005ik6XcRzFf74e4zhXWsZ/17+6DOM4EfnZR87MzjgoMg6MgzzloGjW5xybP4FoY8pyeALRxnzj8ASimcnGEXm6EDlDxGTjoCXjwHMO8mb9KDuslT5je1upabHP2MZRzXqfsY2jjsjn58iZoRgHRRtdSFe6KraxSzkWuyq2scU41rsqtrH+OCLXwMiZDa0/Dm4b4kLqqjim/uVwVRxW53G4Ko6s5zgi18DIGV6k5zgY3BAX0s0Nex9Xjs5Gvo8bR0+D38eNo5vIXTty5nWMgyLjwDjIUw6KPOeYUptHI8oxn2aPRuqXo82ot/X00UjFvya1cjmajXpPkccekTNBNcfxdNTB3xODqDaOyGAjZxhHtXGwHuOgyDgwDvKUA+UgTzlQDvKUA+UgTzlQDvKUA+UgTzlQDvKUA+UgTzlQDvKUA+UgTzlQDvKqlSPyRzQjZxhHtXEcx5OfvWVMp+Y4LvZhGVVEXsbImaD6fwVDxd8cP31+fV/8keO6L37lctBAaQF1l3EcLygHDVTfwSnloMg4MA7ylAPlGE/kUhk58zrK0dP1z77vMo7DOHpr9tDihvpPSMnqXogSbysMOY7IfzGRM7xI53IMfiPbXOdx+JZ/ZENcSL13jKl/ORjW+uOIZClyZkPrj8P/3HrbFuNw7b1niAtpG947snYpBzcYRx2RLEXODMU4qlnvaa9x1DTy9+83bHQhbWO6944LykGRcWAc5E1Wjsg7euQMEZONwxclLc03Dl+UNDPrR1nvHQ1MWQ7aMA58lCVPOVCOjMhtN3Jmdspxbr3v328wjqLFvn+/4e3x/nHjX2MHyoELKXnKgXKQpxwoB3nKgXKQpxwoB3nKgXKQpxwoB3nKgXKQpxwoB3nKgXKQpxwoB3nKgXKQpxwoB3nKgXKQpxwoB3nKgXKQpxwU/QMF4bcwKreYsAAAAABJRU5ErkJggg==">
+</head>
+<body>
+<main>
+<header>
+<h1>Analizator barwy mowy · 2 tory</h1>
+<p class="sub">Tor 1 i Tor 2 dopasowane do jednej barwy i jednego poziomu · mikser Sound Devices 888</p>
+</header>
+
+<section class="card" id="tracks">
+<h2>Tory i mikrofony</h2>
+<label for="nt" style="margin-top:0">Liczba torów</label><select id="nt"><option value="2">2 tory (dwie osoby, uspójnienie)</option><option value="1">1 tor (jedna osoba)</option></select>
+<div id="trkBox"></div>
+<p class="hint">Każdy tor to jedna osoba. Wybierz mikrofon i jego pozycję, a aplikacja uwzględni charakterystykę mikrofonu i całego toru (nadajnik, odbiornik, przedwzmacniacz).</p>
+</section>
+
+<section class="card">
+<h2>Brzmienie</h2>
+<label for="profile" style="margin-top:0">Charakter</label>
+<select id="profile">
+<option value="radio">Radiowa</option>
+<option value="tv">Telewizyjna</option>
+<option value="neutral">Naturalna (neutralna)</option>
+</select>
+<p class="hint" id="profDesc"></p>
+<label for="strength">Siła charakteru: <b id="strOut">100%</b></label>
+<input type="range" id="strength" min="40" max="100" step="10" value="100">
+<label for="match">Wyrównanie głosów: <b id="matOut">60%</b></label>
+<input type="range" id="match" min="0" max="100" step="10" value="60">
+<p class="hint">Niższa wartość zostawia więcej naturalnej barwy każdego głosu. Wyższa upodabnia oba głosy do siebie i do wybranego charakteru. Do bardzo naturalnego brzmienia zostaw 50–70%.</p>
+<label for="boost">Podbicia w EQ</label>
+<select id="boost"><option value="0">Tylko cięcia</option><option value="1.5" selected>Głównie cięcia (podbicia do +1,5 dB)</option><option value="3">Do +3 dB</option></select>
+<p class="hint">Cięcia i szerokie filtry najmniej zmieniają fazę sygnału. Brakującą jasność lub ciepło aplikacja osiąga tnąc inne pasma, a poziom wyrównuje trimem i makeupem.</p>
+<label for="dur" id="durL">Czas czytania na osobę</label>
+<select id="dur"><option value="10">10 s</option><option value="15" selected>15 s</option><option value="20">20 s</option></select>
+<details>
+<summary style="font-size:13px;color:var(--mu);font-weight:400;margin-top:10px">Wejście audio</summary>
+<label for="dev">Urządzenie</label>
+<select id="dev"><option value="">Domyślne</option></select>
+<p class="hint">Podłącz kartę USB z dwoma torami z 888. Filtry AGC, redukcji szumów i echa są wyłączone. Który kanał wejścia jest którym torem, ustawiasz przy każdym torze.</p>
+</details>
+</section>
+
+<section class="card">
+<button id="start">▶ Start</button>
+<button id="stop" hidden>■ Zakończ i analizuj</button>
+<div class="bar"><i id="prog"></i></div>
+<div id="status">Gotowy. Najpierw czyta Tor 1, potem Tor 2.</div>
+<div class="read"><b>Tekst do przeczytania (każda osoba osobno):</b> Dzień dobry, witamy w porannym wydaniu wiadomości. W Warszawie temperatura wynosi trzy stopnie, a na południu kraju spodziewamy się silnego wiatru i opadów śniegu. Szanowni państwo, przed nami najważniejsze wydarzenia dnia: szczyt klimatyczny, mecz reprezentacji oraz prognoza pogody na weekend. Szczególnie ważne są sprawy związane z bezpieczeństwem na drogach.</div>
+<div class="file">Albo wczytaj nagranie z 888 lub z innego rejestratora (WAV wielokanałowy, stereo lub mono). Pierwsza połowa to Tor 1, druga Tor 2, ale aplikacja sama rozpozna, który tor mówi głośniej:<input type="file" id="file" accept="audio/*"></div>
+</section>
+
+<section id="report"></section>
+</main>
+
+<script id="dsp">
+'use strict';
+/* ====== DSP ====== */
+const CENTERS=[50,63,80,100,125,160,200,250,315,400,500,630,800,1000,1250,1600,2000,2500,3150,4000,5000,6300,8000,10000,12500,16000];
+const NB=CENTERS.length;
+/* Przybliżone długoterminowe widmo mowy (1/3 okt., dB względem 1 kHz) */
+const REF=[-5,-1.5,1.5,4,5.5,6.5,7,7,6.5,5.5,4,2.5,1.2,0,-2,-4,-6,-8,-10,-12,-14,-16,-18,-21,-24,-28];
+const WGT=CENTERS.map(f=>f<100?0.2:f<125?0.5:f<200?0.9:f<=8000?1:f<=10000?0.5:f<=12500?0.3:0.15);
+const PROFILES={
+ radio:{name:'radiowa',desc:'Ciepły dół (120–200 Hz), mocna prezencja 3–4 kHz, delikatne „powietrze”, gęsta kompresja.',
+  off:[-12,-10,-5,0,2.5,3,2.5,1,-1,-1.5,-1,-0.5,0,0,0.5,1,1.5,2.5,3.5,3.5,2.5,1,0.5,1,0,-3],
+  hpfK:0.75,hpfMax:110,ratio:4,grP90:8,atk:5,rel:120,knee:6,rms:-20},
+ tv:{name:'telewizyjna',desc:'Czysty, zrozumiały środek, mniej basu, jasna prezencja 2–3 kHz, umiarkowana kompresja.',
+  off:[-14,-12,-8,-4,-1.5,-0.5,0,0,-0.5,-1,-0.5,0,0,0.5,1,1.5,2,2.5,2.5,2,1.5,0.5,0,0,-1,-4],
+  hpfK:0.9,hpfMax:130,ratio:2.5,grP90:4,atk:15,rel:200,knee:6,rms:-22},
+ neutral:{name:'naturalna',desc:'Wyrównane widmo bez wyraźnego charakteru, lekka kompresja.',
+  off:[-10,-8,-4,-1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,-1,-3],
+  hpfK:0.7,hpfMax:100,ratio:2,grP90:3,atk:20,rel:250,knee:8,rms:-24}
+};
+
+/* Mikrofony i ich tory. bw = pasmo toru [Hz]; lfCap/hfCap/presCap = ile można jeszcze podbić (mikrofon ma już własne podbicie);
+   hpfAdd = korekta HPF względem wartości z wysokości głosu */
+const MICS={
+ mkh416:{label:'Sennheiser MKH 416 – po kablu, shotgun (boom)',kind:'boom',
+  chain:'MKH 416 → kabel XLR → przedwzmacniacz 888',bw:[40,20000],lfCap:3,hfCap:3,presCap:5,hpfAdd:5,
+  info:['Mikrofon ma celowo lekko rosnącą górę (ok. 5–15 kHz), więc podbicie wysokich tonów jest ograniczone.',
+        'Mały efekt zbliżeniowy – dobrze brzmi także z bliska. Poza osią (ok. 90°) tłumi 125 Hz–2 kHz o ok. 10 dB, więc mówiący musi być w osi.',
+        'Przedwzmacniacz 888 jest liniowy (10 Hz–80 kHz ±0,5 dB), więc barwa pochodzi głównie z mikrofonu i pomieszczenia. Brak nadajnika i kompandera.']},
+ d6061:{label:'DPA 6061 – Wisycom MTP60 → MCR54 (SL2)',kind:'lav',
+  chain:'DPA 6061 → MTP60 → MCR54 → SL-2 → 888',bw:[45,20000],lfCap:2,hfCap:4,presCap:5,hpfAdd:0,
+  info:['6061 ma miękkie podbicie ok. 4 dB w zakresie 8–20 kHz, więc podbicie góry jest ograniczone.',
+        'Na czole mało lub wcale nie trzeba EQ. Na klatce producent zaleca tłumienie okolic 800 Hz, a górę trzeba podbić (cień od brody).',
+        'MTP60: pasmo 45 Hz–20 kHz (−3 dB), wbudowany filtr dolnoprzepustowy i kompander ENS. Zsynchronizuj nadajnik z MCR54 przez IrDA, żeby kompander był zgodny.',
+        'MCR54: ±1 dB w paśmie 30 Hz–20 kHz. SL-2 tylko przekazuje sygnał, więc tor jest prawie płaski.']},
+ d4071:{label:'DPA 4071 – Wisycom MTP60 → MCR54 (SL2), presence boost',kind:'lav',
+  chain:'DPA 4071 → MTP60 → MCR54 → SL-2 → 888',bw:[100,15000],lfCap:4,hfCap:3,presCap:2,hpfAdd:-10,
+  info:['4071 ma wbudowane podbicie ok. 5 dB w zakresie 4–6 kHz, więc dodatkowe podbicie prezencji jest mocno ograniczone.',
+        'Skuteczny zakres mikrofonu to 100 Hz–15 kHz (±2 dB) z akustycznym odcięciem dołu na 100 Hz. Dół może być cienki, dlatego pozwalam na większe podbicie niskich.',
+        'Wybierz pozycję na klatce, jeśli mikrofon jest przypięty do ubrania. Tam górę trzeba podbić, a 4071 już to robi.',
+        'MTP60 i MCR54: jak w torze 6061 (kompander ENS, synchronizacja IrDA).']},
+ d4266:{label:'DPA 4266 – nagłowny, dookólny, kącik ust',kind:'headset',
+  chain:'DPA 4266 → MTP60 → MCR54 → SL-2 → 888',bw:[45,20000],lfCap:3,hfCap:6,presCap:6,hpfAdd:0,
+  info:['4266 to mikrofon dookólny (kapsuła typu 4066, 20 Hz–20 kHz), więc brzmi neutralnie i prawie bez efektu zbliżeniowego.',
+        'Pozycja w kąciku ust, ok. 2–3 cm: zachowaj stałą odległość między sesjami, bo od niej zależy poziom i barwa.',
+        'Tor jak w 6061 i 4071: MTP60 (pasmo od 45 Hz, kompander ENS) → MCR54 przez SL-2 → 888.']},
+ e935:{label:'Sennheiser e935 – bezprzewodowy tłuczek SKM 2000',kind:'handheld',
+  chain:'e935 → SKM 2000 → odbiornik → 888',bw:[80,18000],lfCap:0,hfCap:3,presCap:2,hpfAdd:10,
+  info:['e935 ma łagodne podbicie 3–11 kHz i prezencję ok. 2,5–3 kHz, więc dodatkowe podbicia są ograniczone.',
+        'To kardioida: z bliska rośnie bas (efekt zbliżeniowy), dlatego niskie tony można tylko ciąć, a HPF jest o 10 Hz wyższy. Trzymaj stałą odległość.',
+        'SKM 2000: pasmo 80 Hz–18 kHz, kompander HDX. Odbiornik musi obsługiwać HDX, inaczej brzmienie i dynamika będą zniekształcone.',
+        'Dynamiczna kapsuła ma niski poziom wyjścia, więc potrzeba więcej gainu i szum bywa wyższy. Przedwzmacniacz 888 jest przy tym liniowy.']}
+};
+const POS={
+ lav:[['forehead','Czoło / linia włosów'],['chest','Klatka / klapa']],
+ headset:[['corner','Kącik ust (2–3 cm)'],['far','Dalej od ust (4–6 cm)']],
+ handheld:[['near','Przy ustach (2–5 cm)'],['far','Dalej (10–15 cm)']],
+ boom:[['near','Blisko (30–50 cm)'],['far','Dalej (powyżej 60 cm)']]
+};
+
+function percentile(a,p){
+ if(!a.length)return NaN;
+ const s=Array.from(a).sort((x,y)=>x-y),k=(s.length-1)*p/100,f=Math.floor(k),c=Math.ceil(k);
+ return s[f]+(s[c]-s[f])*(k-f);
+}
+function mean(a){let s=0;for(const v of a)s+=v;return s/a.length}
+
+function fft(re,im){
+ const n=re.length;
+ for(let i=1,j=0;i<n;i++){
+  let bit=n>>1;
+  for(;j&bit;bit>>=1)j^=bit;
+  j^=bit;
+  if(i<j){let t=re[i];re[i]=re[j];re[j]=t;t=im[i];im[i]=im[j];im[j]=t}
+ }
+ for(let len=2;len<=n;len<<=1){
+  const ang=-2*Math.PI/len,wlr=Math.cos(ang),wli=Math.sin(ang),h=len>>1;
+  for(let i=0;i<n;i+=len){
+   let wr=1,wi=0;
+   for(let k=0;k<h;k++){
+    const a=i+k,b=a+h;
+    const vr=re[b]*wr-im[b]*wi,vi=re[b]*wi+im[b]*wr;
+    re[b]=re[a]-vr;im[b]=im[a]-vi;re[a]+=vr;im[a]+=vi;
+    const t=wr*wlr-wi*wli;wi=wr*wli+wi*wlr;wr=t;
+   }
+  }
+ }
+}
+
+function bq(type,f,g,q,fs){
+ const A=Math.pow(10,g/40),w=2*Math.PI*f/fs,cs=Math.cos(w),sn=Math.sin(w),al=sn/(2*q);
+ let b0,b1,b2,a0,a1,a2;
+ if(type==='peak'){b0=1+al*A;b1=-2*cs;b2=1-al*A;a0=1+al/A;a1=-2*cs;a2=1-al/A}
+ else{
+  const t=2*Math.sqrt(A)*al;
+  if(type==='lsh'){
+   b0=A*((A+1)-(A-1)*cs+t);b1=2*A*((A-1)-(A+1)*cs);b2=A*((A+1)-(A-1)*cs-t);
+   a0=(A+1)+(A-1)*cs+t;a1=-2*((A-1)+(A+1)*cs);a2=(A+1)+(A-1)*cs-t;
+  }else{
+   b0=A*((A+1)+(A-1)*cs+t);b1=-2*A*((A-1)+(A+1)*cs);b2=A*((A+1)+(A-1)*cs-t);
+   a0=(A+1)-(A-1)*cs+t;a1=2*((A-1)-(A+1)*cs);a2=(A+1)-(A-1)*cs-t;
+  }
+ }
+ return [b0/a0,b1/a0,b2/a0,a1/a0,a2/a0];
+}
+function magDb(c,f,fs){
+ const w=2*Math.PI*f/fs,c1=Math.cos(w),s1=Math.sin(w),c2=Math.cos(2*w),s2=Math.sin(2*w);
+ const nr=c[0]+c[1]*c1+c[2]*c2,ni=-(c[1]*s1+c[2]*s2);
+ const dr=1+c[3]*c1+c[4]*c2,di=-(c[3]*s1+c[4]*s2);
+ return 10*Math.log10((nr*nr+ni*ni)/(dr*dr+di*di));
+}
+
+/* poziom pasma = średnia gęstość mocy x szerokość standardowego pasma 1/3 okt.;
+   dla niskich pasm okno szersze (w wąskim paśmie niskiego głosu bywa 0-1 harmonicznej) */
+function bandsFromPSD(P,N,fs){
+ const out=new Float64Array(NB),bw=fs/N;
+ for(let i=0;i<NB;i++){
+  const fc=CENTERS[i],std=fc*(Math.pow(2,1/6)-Math.pow(2,-1/6)),half=fc<400?1/3:fc<800?1/4:1/6;
+  const lo=fc/Math.pow(2,half),hi=fc*Math.pow(2,half);
+  if(fc*Math.pow(2,1/6)>fs*0.46){out[i]=NaN;continue}
+  let k0=Math.ceil(lo/bw),k1=Math.min(N/2,Math.floor(hi/bw));
+  if(k1<k0){k0=k1=Math.round(fc/bw)}
+  let s=0;for(let k=k0;k<=k1;k++)s+=P[k];
+  out[i]=10*Math.log10(s/(k1-k0+1)*(std/bw)+1e-30);
+ }
+ return out;
+}
+
+/* YIN (de Cheveigné & Kawahara 2002): funkcja różnicowa + skumulowana średnia znormalizowana */
+function estimateF0(x,fs,mask,e,fl){
+ const dec=Math.max(1,Math.floor(fs/12000)),fsd=fs/dec;
+ const tauMin=Math.max(2,Math.floor(fsd/400)),tauMax=Math.floor(fsd/65),W=Math.round(0.04*fsd);
+ const sp=[];for(let i=0;i<mask.length;i++)if(mask[i])sp.push(e[i]);
+ const med=percentile(sp,50),res=[];
+ const seg=new Float64Array(W+tauMax+1),d=new Float64Array(tauMax+2),cm=new Float64Array(tauMax+2);
+ for(let i=0;i<mask.length&&res.length<200;i+=2){
+  if(!mask[i]||e[i]<med)continue;
+  const st=i*fl;if(st+(W+tauMax+1)*dec>x.length)break;
+  for(let j=0;j<seg.length;j++){let s=0;for(let q=0;q<dec;q++)s+=x[st+j*dec+q];seg[j]=s/dec}
+  for(let tau=1;tau<=tauMax;tau++){let s=0;for(let j=0;j<W;j++){const df=seg[j]-seg[j+tau];s+=df*df}d[tau]=s}
+  cm[0]=1;let run=0;
+  for(let tau=1;tau<=tauMax;tau++){run+=d[tau];cm[tau]=run>0?d[tau]*tau/run:1}
+  let tau=-1;
+  for(let t=tauMin;t<=tauMax;t++){
+   if(cm[t]<0.15){while(t+1<=tauMax&&cm[t+1]<cm[t])t++;tau=t;break}
+  }
+  if(tau<0)continue;
+  let better=tau;
+  if(tau>1&&tau<tauMax){const s0=cm[tau-1],s1=cm[tau],s2=cm[tau+1],den=2*(2*s1-s2-s0);if(den!==0)better=tau+(s2-s0)/den}
+  res.push(fsd/better);
+ }
+ return res.length>=8?percentile(res,50):NaN;
+}
+
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+
+/* Dopasowanie 3-pasmowego EQ: ewolucja różnicowa (globalne szukanie) + dopracowanie na siatce wartości dostępnych w mikserze.
+   Kryterium jest niezależne od poziomu (poziom wyrównuje trim/makeup), więc podbicie można zastąpić cięciem gdzie indziej.
+   Podbicia są karane i ograniczone (caps), żeby EQ głównie ciął. */
+function fitEQ(diff,valid,w,hpfDb,seeds,caps){
+ const FSM=48000;
+ const ix=[];for(let i=0;i<NB;i++)if(valid[i]&&w[i]>0)ix.push(i);
+ let sw=0;for(const i of ix)sw+=w[i];
+ const reg=g=>0.1*(g>0?4:1)*g*g;
+ const capL=Math.max(0,caps.lf),capM=Math.max(0,caps.mid),capH=Math.max(0,caps.hf),capP=Math.max(0,caps.pres);
+ function cost(p){
+  if(p.fm>=2000&&p.gm>capP+1e-9)return 1e12;
+  const c1=bq('lsh',p.fl,p.gl,0.71,FSM),c2=bq('peak',p.fm,p.gm,p.qm,FSM),c3=bq('hsh',p.fh,p.gh,0.71,FSM);
+  const r=new Array(ix.length);let sr=0;
+  for(let k=0;k<ix.length;k++){
+   const i=ix[k],f=CENTERS[i],m=hpfDb[i]+magDb(c1,f,FSM)+magDb(c2,f,FSM)+magDb(c3,f,FSM);
+   r[k]=diff[i]-m;sr+=w[i]*r[k];
+  }
+  let g0=sr/sw;
+  for(let it=0;it<2;it++){let s=0,ws=0;for(let k=0;k<ix.length;k++){const d=Math.abs(r[k]-g0),wt=w[ix[k]]*(d>4?4/d:1);s+=wt*r[k];ws+=wt}g0=s/ws}
+  let c=0;
+  for(let k=0;k<ix.length;k++){const d=Math.abs(r[k]-g0);c+=w[ix[k]]*(d<=3?d*d:3*(2*d-3))}
+  return c+reg(p.gl)+reg(p.gm)+reg(p.gh);
+ }
+ const lo=[Math.log(80),-4.5,Math.log(200),0.6,-4.5,Math.log(3000),-4.5],hi=[Math.log(315),capL,Math.log(5000),3,capM,Math.log(10000),capH];
+ const dec=v=>{const fm=Math.exp(v[2]);return{fl:Math.exp(v[0]),gl:v[1],fm,qm:v[3],gm:fm>=2000?Math.min(v[4],capP):v[4],fh:Math.exp(v[5]),gh:v[6]}};
+ const rnd=mulberry32(20260101),NP=48,GEN=140,F=0.6,CR=0.85,D=7;
+ const pop=[],fit=[];
+ for(let k=0;k<NP;k++){
+  const v=lo.map((l,j)=>l+rnd()*(hi[j]-l));
+  if(k<seeds.length)v[2]=Math.log(seeds[k]);
+  pop.push(v);fit.push(cost(dec(v)));
+ }
+ for(let g=0;g<GEN;g++){
+  for(let k=0;k<NP;k++){
+   let a,b,c;do{a=Math.floor(rnd()*NP)}while(a===k);do{b=Math.floor(rnd()*NP)}while(b===k||b===a);do{c=Math.floor(rnd()*NP)}while(c===k||c===a||c===b);
+   const jr=Math.floor(rnd()*D),t=pop[k].slice();
+   for(let j=0;j<D;j++){
+    if(rnd()<CR||j===jr){
+     let x=pop[a][j]+F*(pop[b][j]-pop[c][j]);
+     if(x<lo[j]||x>hi[j])x=lo[j]+rnd()*(hi[j]-lo[j]);
+     t[j]=x;
+    }
+   }
+   const ft=cost(dec(t));
+   if(ft<=fit[k]){pop[k]=t;fit[k]=ft}
+  }
+ }
+ let bi=0;for(let k=1;k<NP;k++)if(fit[k]<fit[bi])bi=k;
+ const best=dec(pop[bi]);
+ /* przyciągnięcie do wartości dostępnych w mikserze i dopracowanie lokalne */
+ const mk=(a,b)=>{const r=[];for(let g=a;g<=b+0.001;g+=0.5)r.push(Math.round(g*2)/2);return r};
+ const GL=mk(-4.5,capL),GM=mk(-4.5,capM),GH=mk(-4.5,capH);
+ const FL=[80,100,125,160,200,250,315],FM=[250,315,400,500,630,800,1000,1250,1600,2000,2500,3150,4000,5000],
+  FH=[3150,4000,5000,6300,8000,10000],QM=[0.7,1,1.4,2,3];
+ const near=(arr,v,lg)=>arr.reduce((b,x)=>(Math.abs(lg?Math.log(x/v):x-v)<Math.abs(lg?Math.log(b/v):b-v)?x:b),arr[0]);
+ const rg=(v,cap)=>Math.max(-4.5,Math.min(cap,Math.round(v*2)/2));
+ const p={fl:near(FL,best.fl,true),gl:rg(best.gl,capL),fm:near(FM,best.fm,true),qm:near(QM,best.qm,true),gm:rg(best.gm,capM),fh:near(FH,best.fh,true),gh:rg(best.gh,capH)};
+ if(p.fm>=2000&&p.gm>capP)p.gm=Math.floor(capP*2)/2;
+ let cur=cost(p);
+ for(let sw2=0;sw2<6;sw2++){
+  let ch=false;
+  for(const [k,grid] of [['gl',GL],['fl',FL],['gm',GM],['fm',FM],['qm',QM],['gh',GH],['fh',FH]]){
+   let bk=p[k],bc=cur;
+   for(const v of grid){
+    if(v===p[k])continue;
+    const c=cost({...p,[k]:v});
+    if(c<bc-1e-9){bc=c;bk=v}
+   }
+   if(bk!==p[k]){p[k]=bk;cur=bc;ch=true}
+  }
+  if(!ch)break;
+ }
+ if(Math.abs(p.gl)<1)p.gl=0;
+ if(Math.abs(p.gm)<1)p.gm=0;
+ if(Math.abs(p.gh)<1)p.gh=0;
+ return p;
+}
+
+/* Głośność wg ITU-R BS.1770 (filtr K, bramkowanie), tylko z fragmentów mowy */
+function kCoefs(fs){
+ const G1=3.999843853973347,Q1=0.7071752369554196,fc1=1681.9744509555319;
+ let K=Math.tan(Math.PI*fc1/fs),Vh=Math.pow(10,G1/20),Vb=Math.pow(Vh,0.4996667741545416),a0=1+K/Q1+K*K;
+ const s1={b:[(Vh+Vb*K/Q1+K*K)/a0,2*(K*K-Vh)/a0,(Vh-Vb*K/Q1+K*K)/a0],a:[2*(K*K-1)/a0,(1-K/Q1+K*K)/a0]};
+ const Q2=0.5003270373238773,fc2=38.13547087613982;
+ K=Math.tan(Math.PI*fc2/fs);a0=1+K/Q2+K*K;
+ const s2={b:[1,-2,1],a:[2*(K*K-1)/a0,(1-K/Q2+K*K)/a0]};
+ return[s1,s2];
+}
+function biquadRun(x,c){
+ const y=new Float64Array(x.length),b0=c.b[0],b1=c.b[1],b2=c.b[2],a1=c.a[0],a2=c.a[1];
+ let x1=0,x2=0,y1=0,y2=0;
+ for(let i=0;i<x.length;i++){const v=x[i],o=b0*v+b1*x1+b2*x2-a1*y1-a2*y2;y[i]=o;x2=x1;x1=v;y2=y1;y1=o}
+ return y;
+}
+function lufsSpeech(x,fs,D,fl,nf){
+ const [s1,s2]=kCoefs(fs),y=biquadRun(biquadRun(x.subarray(0,nf*fl),s1),s2);
+ const bl=Math.round(0.4*fs),hop=Math.round(0.1*fs),zs=[];
+ for(let s=0;s+bl<=nf*fl;s+=hop){
+  const a=Math.floor(s/fl),b=Math.min(nf-1,Math.floor((s+bl-1)/fl));
+  let cs=0;for(let i=a;i<=b;i++)cs+=D[i];
+  if(cs/(b-a+1)<0.8)continue;
+  let z=0;for(let i=s;i<s+bl;i++)z+=y[i]*y[i];
+  z/=bl;
+  if(-0.691+10*Math.log10(z+1e-12)>-70)zs.push(z);
+ }
+ if(!zs.length)return NaN;
+ const rel=-0.691+10*Math.log10(mean(zs))-10,kept=zs.filter(z=>-0.691+10*Math.log10(z+1e-12)>rel);
+ return kept.length?-0.691+10*Math.log10(mean(kept)):NaN;
+}
+
+function frameStats(x,fs){
+ const fl=Math.round(0.05*fs),nf=Math.floor(x.length/fl);
+ const e=new Float64Array(nf),pk=new Float64Array(nf);let clip=0;
+ for(let i=0;i<nf;i++){
+  let s=0,m=0;
+  for(let j=i*fl;j<(i+1)*fl;j++){const v=x[j],a=Math.abs(v);s+=v*v;if(a>m)m=a;if(a>=0.999)clip++}
+  e[i]=10*Math.log10(s/fl+1e-12);pk[i]=20*Math.log10(m+1e-9);
+ }
+ const noise=percentile(e,10),thr=Math.max(noise+12,-60);
+ const M=new Uint8Array(nf);
+ for(let i=0;i<nf;i++)M[i]=e[i]>thr?1:0;
+ for(let i=0;i<nf;){
+  if(M[i]){i++;continue}
+  let j=i;while(j<nf&&!M[j])j++;
+  if(i>0&&j<nf&&j-i<=3)for(let k=i;k<j;k++)M[k]=1;
+  i=j;
+ }
+ return{fl,nf,e,pk,clip,noise,thr,M};
+}
+
+/* analiza jednego toru; D = maska ramek, w których ten tor jest dominujący, quietD = ramki ciszy na obu torach */
+function analyzeChannel(x,fs,st,nf,D,quietD,cfg,micKey,place){
+ const prof=PROFILES[cfg.profile],mic=MICS[micKey],R={warnings:[],fs,mic:micKey,place};
+ const fl=st.fl,n=nf*fl,e=st.e,pk=st.pk;
+ let nsp=0;for(let i=0;i<nf;i++)nsp+=D[i];
+ R.speechSec=nsp*0.05;R.noiseFloor=st.noise;
+ if(R.speechSec<2.5){R.error='Za mało mowy na tym torze (poniżej 2,5 s). Zwiększ poziom, mów dłużej albo sprawdź, czy wybrano właściwy kanał wejścia.';return R}
+
+ const N=fs>60000?16384:8192,hop=N/2,hw=new Float64Array(N);
+ for(let i=0;i<N;i++)hw[i]=0.5-0.5*Math.cos(2*Math.PI*i/(N-1));
+ const Psp=new Float64Array(N/2+1),Pn=new Float64Array(N/2+1),re=new Float64Array(N),im=new Float64Array(N);
+ let nS=0,nN=0;
+ for(let s=0;s+N<=n;s+=hop){
+  const a=Math.floor(s/fl),b=Math.min(nf-1,Math.floor((s+N-1)/fl));
+  let cs=0,cq=0;for(let i=a;i<=b;i++){cs+=D[i];cq+=quietD[i]}
+  const isS=cs/(b-a+1)>=0.8,isN=cq===b-a+1;
+  if(!isS&&!isN)continue;
+  for(let i=0;i<N;i++){re[i]=x[s+i]*hw[i];im[i]=0}
+  fft(re,im);
+  const P=isS?Psp:Pn;
+  for(let k=0;k<=N/2;k++)P[k]+=re[k]*re[k]+im[k]*im[k];
+  if(isS)nS++;else nN++;
+ }
+ if(nS<4){R.error='Za mało ciągłej mowy do analizy widma na tym torze. Czytaj płynnie, bez długich przerw.';return R}
+ for(let k=0;k<=N/2;k++){Psp[k]/=nS;if(nN)Pn[k]/=nN}
+ const meas=bandsFromPSD(Psp,N,fs),valid=[],w=[];
+ for(let i=0;i<NB;i++){
+  const f=CENTERS[i],ok=!isNaN(meas[i])&&f<=Math.min(mic.bw[1],fs*0.45)&&f<=16000;
+  valid.push(ok);
+  w.push(WGT[i]*(f<mic.bw[0]*0.8?0.1:1));
+ }
+
+ let off=0,cnt=0;
+ for(let i=CENTERS.indexOf(315);i<=CENTERS.indexOf(3150);i++){off+=REF[i]-meas[i];cnt++}
+ off/=cnt;
+ const measN=Array.from(meas,v=>v+off);
+
+ const L=[],pks=[];
+ for(let i=0;i<nf;i++)if(D[i]){L.push(e[i]);pks.push(pk[i])}
+ R.L=L;
+ R.rms=10*Math.log10(mean(L.map(v=>Math.pow(10,v/10))));
+ R.peakTyp=percentile(pks,95);R.peakMax=Math.max(...pks);
+ R.P10=percentile(L,10);R.P50=percentile(L,50);R.P90=percentile(L,90);R.dr=percentile(L,95)-R.P10;
+ R.snr=R.P50-st.noise;
+ R.lufs=lufsSpeech(x,fs,D,fl,nf);
+ if(isNaN(R.lufs))R.lufs=R.rms-0.7;
+ R.kdiff=R.lufs-R.rms;
+
+ let f0=estimateF0(x,fs,D,e,fl);
+ if(isNaN(f0)){R.warnings.push('Nie udało się wiarygodnie wyznaczyć wysokości głosu – przyjęto 120 Hz dla HPF.');f0=120}
+ R.f0=f0;
+ for(let i=0;i<NB;i++)if(CENTERS[i]<0.85*f0)w[i]=0;   /* poniżej podstawowej głosu nie ma treści mowy, tym zajmuje się HPF */
+
+ /* pozycja mikrofonu -> modyfikatory */
+ let lfCap=mic.lfCap,hpfAdd=mic.hpfAdd||0;const seeds=[315,630,1250,2500,4000];
+ if(mic.kind==='lav'&&place==='chest'){seeds.push(800);lfCap=Math.min(lfCap+1,4)}
+ if(mic.kind==='handheld'&&place==='near'){hpfAdd+=10;lfCap=Math.min(lfCap,0)}
+ if(mic.kind==='boom'&&place==='far'){hpfAdd+=10;R.warnings.push('Mikrofon daleko od ust: więcej pogłosu i szumu pomieszczenia. EQ tego nie naprawi, lepiej zbliż mikrofon.')}
+
+ let hpf=Math.round(prof.hpfK*f0/5)*5+hpfAdd;
+ hpf=Math.max(60,Math.min(prof.hpfMax+Math.max(0,hpfAdd),hpf));
+ const sub=(meas[CENTERS.indexOf(50)]+meas[CENTERS.indexOf(63)])/2-(meas[CENTERS.indexOf(125)]+meas[CENTERS.indexOf(160)]+meas[CENTERS.indexOf(200)])/3;
+ if(sub>-12&&mic.bw[0]<=50){hpf=Math.min(160,hpf+20);R.warnings.push('Dużo energii poniżej 70 Hz (dudnienie, tupnięcia, wiatr lub efekt bliskości) – HPF podniesiono o 20 Hz.')}
+ R.hpf=hpf;
+ const hpfDb=CENTERS.map(f=>-10*Math.log10(1+Math.pow(hpf/f,6)));
+
+ /* cel: charakter + zachowanie części naturalnej barwy głosu (1-match) */
+ const sm=CENTERS.map((f,i)=>{
+  let s=0,ws=0;
+  for(let j=Math.max(0,i-3);j<=Math.min(NB-1,i+3);j++){
+   if(!valid[j]||w[j]<0.3)continue;
+   const wt=4-Math.abs(j-i);s+=wt*(measN[j]-REF[j]);ws+=wt;
+  }
+  return ws?s/ws:0;
+ });
+ const strength=cfg.strength,mt=cfg.match;
+ const target=CENTERS.map((f,i)=>REF[i]+prof.off[i]*strength+(1-mt)*sm[i]);
+ const diff=CENTERS.map((f,i)=>target[i]-measN[i]);
+ const boost=cfg.boost;
+ const p=fitEQ(diff,valid,w,hpfDb,seeds,{lf:Math.min(lfCap,boost),hf:Math.min(mic.hfCap,boost),pres:Math.min(mic.presCap,boost),mid:boost});
+ const c1=bq('lsh',p.fl,p.gl,0.71,48000),c2=bq('peak',p.fm,p.gm,p.qm,48000),c3=bq('hsh',p.fh,p.gh,0.71,48000);
+ const eqDb=CENTERS.map(f=>magDb(c1,f,48000)+magDb(c2,f,48000)+magDb(c3,f,48000));
+ const raw=CENTERS.map((f,i)=>measN[i]+hpfDb[i]+eqDb[i]);
+ let so=0,sb=0,swt=0;
+ for(let i=0;i<NB;i++)if(valid[i]&&w[i]>0){so+=w[i]*(raw[i]-target[i]);sb+=w[i]*(measN[i]-target[i]);swt+=w[i]}
+ const pred=raw.map(v=>v-(swt?so/swt:0)),measC=measN.map(v=>v-(swt?sb/swt:0));
+ R.eq={lf:{f:p.fl,g:p.gl},mf:{f:p.fm,q:p.qm,g:p.gm},hf:{f:p.fh,g:p.gh}};
+ R.boostMax=Math.max(p.gl,p.gm,p.gh,0);
+ R.bands={centers:CENTERS,measN:measC,target,pred,valid};
+ /* zmiana głośności po EQ i HPF (ważona filtrem K) */
+ {
+  const [k1,k2]=kCoefs(fs);let num=0,den=0;
+  for(let i=0;i<NB;i++){
+   if(!valid[i])continue;
+   const P=Math.pow(10,(measN[i]+magDb({0:k1.b[0],1:k1.b[1],2:k1.b[2],3:k1.a[0],4:k1.a[1]},CENTERS[i],fs)+magDb({0:k2.b[0],1:k2.b[1],2:k2.b[2],3:k2.a[0],4:k2.a[1]},CENTERS[i],fs))/10);
+   den+=P;num+=P*Math.pow(10,(hpfDb[i]+eqDb[i])/10);
+  }
+  R.eqDelta=10*Math.log10(num/den);
+ }
+ const werr=arr=>{let s=0,ww=0;for(let i=0;i<NB;i++){const f=CENTERS[i];if(!valid[i]||f<125||f>10000)continue;s+=w[i]*Math.pow(arr[i]-target[i],2);ww+=w[i]}return Math.sqrt(s/ww)};
+ R.errBefore=werr(measC);R.errAfter=werr(pred);
+ const groups=[['Dół (100–250 Hz)',100,250],['Dolny środek (315–500 Hz)',315,500],['Środek (630 Hz–2 kHz)',630,2000],['Prezencja (2,5–5 kHz)',2500,5000],['Powietrze (6,3–12,5 kHz)',6300,12500]];
+ R.groups=groups.map(([name,a,b])=>{
+  const ix=[];for(let i=0;i<NB;i++)if(valid[i]&&CENTERS[i]>=a&&CENTERS[i]<=b)ix.push(i);
+  if(!ix.length)return null;
+  return{name,before:mean(ix.map(i=>measC[i]-target[i])),after:mean(ix.map(i=>pred[i]-target[i]))};
+ }).filter(Boolean);
+
+ if(st.clip>3)R.warnings.push('Wykryto przesterowanie ('+st.clip+' próbek przy 0 dBFS). Zmniejsz gain w nadajniku lub trim w 888 i powtórz pomiar.');
+ if(R.snr<35)R.warnings.push('Szum tła jest dość wysoki (odstęp ok. '+R.snr.toFixed(0).replace('.',',')+' dB). Nie podbijaj wysokich tonów ponad zalecenie i sprawdź gain.');
+ if(R.peakTyp<-40)R.warnings.push('Sygnał jest bardzo cichy – analiza może być niedokładna. Zwiększ poziom wejścia.');
+ if(R.speechSec<6)R.warnings.push('Krótka próbka mowy ('+R.speechSec.toFixed(1).replace('.',',')+' s) – wynik jest mniej pewny. Zalecane min. 10 s.');
+ if(nN>=3){
+  const hum=[];
+  for(const f of [50,100,150]){
+   const kc=Math.round(f*N/fs);let pkv=0;
+   for(let d=-1;d<=1;d++)pkv=Math.max(pkv,Pn[kc+d]);
+   const nb=[];for(let d=4;d<=10;d++){nb.push(Pn[kc-d]);nb.push(Pn[kc+d])}
+   const med=percentile(nb,50);
+   if(med>0&&10*Math.log10(pkv/med)>10)hum.push(f);
+  }
+  if(hum.length>=2)R.warnings.push('W tle słychać brum sieciowy ('+hum.join(', ')+' Hz). Sprawdź zasilanie i uziemienie; EQ tego nie naprawi.');
+ }
+ if(fs<40000)R.warnings.push('Niska częstotliwość próbkowania ('+fs+' Hz) – górne pasma pominięto.');
+ return R;
+}
+
+/* poziom (głośność) wspólny i kompresor dla obu torów razem */
+function finalizeDynamics(Rs,cfg){
+ const prof=PROFILES[cfg.profile];
+ let Rpre=Infinity;
+ /* poziom, przy którym szczyty tego toru wypadają ok. -14 dBFS; wspólny dla obu torów = ten, który nie przekracza żadny */
+ const tmp=Rs.map(R=>R.lufs+R.eqDelta+(-14-(R.peakTyp+R.eqDelta)));
+ Rpre=Math.min(...tmp);
+ const X=prof.grP90/(1-1/prof.ratio),k=1-1/prof.ratio;
+ for(const R of Rs){
+  let delta=Math.round(Rpre-(R.lufs+R.eqDelta));delta=Math.max(-24,Math.min(24,delta));
+  R.gainDelta=delta;
+  const sh=R.eqDelta+delta,thr=R.P90+sh-X;
+  const gr=l=>Math.max(0,l+sh-thr)*k;
+  const grs=R.L.map(gr);
+  R.rmsOutNo=10*Math.log10(mean(R.L.map((l,i)=>Math.pow(10,(l+sh-grs[i])/10))));
+  R.grs=grs;R.thr=thr;R.sh=sh;
+ }
+ const Tl=prof.rms+mean(Rs.map(R=>R.kdiff));
+ for(const R of Rs){
+  const makeup=Math.max(0,Math.min(12,Math.round(Tl-R.kdiff-R.rmsOutNo)));
+  R.rmsOut=R.rmsOutNo+makeup;R.lufsOut=R.rmsOut+R.kdiff;
+  const grPeak=percentile(R.grs,95);
+  R.peakOut=R.peakTyp+R.sh-grPeak+makeup;
+  R.comp={thr:Math.round(R.thr*2)/2,thrBelowP90:X,ratio:prof.ratio,atk:prof.atk,rel:prof.rel,knee:prof.knee,makeup,
+   grAvg:mean(R.grs),grPeak,rmsTarget:prof.rms};
+  if(R.peakOut>-3)R.warnings.push('Po kompresji i makeupie szczyty mogą sięgać ok. '+R.peakOut.toFixed(0).replace('-','−')+' dBFS. Włącz limiter w 888 lub zmniejsz makeup.');
+  delete R.grs;
+ }
+}
+
+/* chs: [{x,mic,place}, ...] (1 lub 2 tory, ten sam fs) */
+function analyzePair(chs,fs,cfg){
+ const sts=chs.map(c=>frameStats(c.x,fs));
+ const nf=Math.min(...sts.map(s=>s.nf));
+ if(nf<40)return{error:'Nagranie jest zbyt krótkie (minimum kilka sekund).'};
+ const quiet=new Uint8Array(nf),quietD=new Uint8Array(nf);
+ for(let i=0;i<nf;i++){let any=0;for(const s of sts)if(s.M[i])any=1;quiet[i]=any?0:1}
+ for(let i=0;i<nf;i++){let ok=1;for(let d=-2;d<=2;d++){if(i+d>=0&&i+d<nf&&!quiet[i+d]){ok=0;break}}quietD[i]=ok}
+ const Ds=sts.map((s,k)=>{
+  const D=new Uint8Array(nf);
+  for(let i=0;i<nf;i++){
+   if(!s.M[i])continue;
+   let ok=1;
+   if(sts.length>1){const o=sts[1-k];if(o.M[i]&&s.e[i]-o.e[i]<6)ok=0}
+   D[i]=ok;
+  }
+  return D;
+ });
+ const Rs=chs.map((c,k)=>analyzeChannel(c.x,fs,sts[k],nf,Ds[k],quietD,cfg,c.mic,c.place));
+ /* przesłuch */
+ if(sts.length>1){
+  for(let k=0;k<2;k++){
+   const o=sts[1-k],v=[];
+   for(let i=0;i<nf;i++)if(Ds[k][i])v.push(o.e[i]-sts[k].e[i]);
+   if(v.length&&!Rs[k].error){
+    Rs[k].bleed=mean(v);
+    if(Rs[k].bleed>-15)Rs[k].warnings.push('Przesłuch: gdy mówi ten tor, drugi mikrofon łapie go tylko ok. '+Math.abs(Rs[k].bleed).toFixed(0)+' dB ciszej. Zbliż mikrofony do ust lub oddal osoby od siebie.');
+   }
+  }
+ }
+ const ok=Rs.filter(r=>!r.error);
+ if(ok.length)finalizeDynamics(ok,cfg);
+ const pair={};
+ if(ok.length===2){
+  const [a,b]=ok;
+  pair.levelBefore=a.lufs-b.lufs;pair.levelAfter=a.lufsOut-b.lufsOut;
+  const ix=[];for(let i=0;i<NB;i++)if(a.bands.valid[i]&&b.bands.valid[i]&&CENTERS[i]>=125&&CENTERS[i]<=10000)ix.push(i);
+  const rd=(x,y)=>Math.sqrt(mean(ix.map(i=>Math.pow(x[i]-y[i],2))));
+  pair.timbreBefore=rd(a.bands.measN,b.bands.measN);
+  pair.timbreAfter=rd(a.bands.pred,b.bands.pred);
+ }
+ return{ch:Rs,pair};
+}
+</script>
+
+<script id="ui">
+'use strict';
+const $=id=>document.getElementById(id);
+const fmt=(v,d=1)=>(isFinite(v)?v.toFixed(d):'–').replace('.',',').replace('-','−');
+const sgn=(v,d=1)=>(v>0?'+':'')+fmt(v,d);
+const fHz=f=>f>=1000?fmt(f/1000,f%1000?1:0)+' kHz':f+' Hz';
+let last=null,rec=null,raf=0;
+
+/* ustawienia toru */
+const SAVE='barwa2tory';
+function loadSaved(){try{return JSON.parse(localStorage.getItem(SAVE)||'{}')}catch(e){return{}}}
+function save(){try{localStorage.setItem(SAVE,JSON.stringify(cfgNow(true)))}catch(e){}}
+const saved=loadSaved();
+
+function buildTrack(i){
+ const sv=(saved.tracks&&saved.tracks[i])||{};
+ const div=document.createElement('div');div.className='trk';
+ const keys=Object.keys(MICS);
+ div.innerHTML='<h3>Tor '+(i+1)+'</h3>'+
+  '<label for="name'+i+'" style="margin-top:0">Osoba / nazwa</label><input type="text" id="name'+i+'" value="'+(sv.name||('Osoba '+(i?'B':'A')))+'">'+
+  '<label for="mic'+i+'">Mikrofon</label><select id="mic'+i+'">'+keys.map(k=>'<option value="'+k+'">'+MICS[k].label+'</option>').join('')+'</select>'+
+  '<label for="pos'+i+'">Pozycja</label><select id="pos'+i+'"></select>'+
+  '<label for="ch'+i+'">Kanał wejścia (karta USB / plik)</label><select id="ch'+i+'">'+[1,2,3,4,5,6,7,8].map(n=>'<option value="'+n+'">Kanał '+n+'</option>').join('')+'</select>'+
+  '<div class="chain" id="chain'+i+'"></div>'+
+  '<div class="meter"><i id="meter'+i+'"></i></div>';
+ $('trkBox').appendChild(div);
+ const mic=$('mic'+i);
+ mic.value=sv.mic||(i?'d4071':'d6061');
+ $('ch'+i).value=sv.ch||(i+1);
+ function refresh(){
+  const m=MICS[mic.value],ps=$('pos'+i),prev=ps.value;
+  ps.innerHTML=POS[m.kind].map(p=>'<option value="'+p[0]+'">'+p[1]+'</option>').join('');
+  if([...ps.options].some(o=>o.value===prev))ps.value=prev;else if(sv.pos&&[...ps.options].some(o=>o.value===sv.pos))ps.value=sv.pos;
+  $('chain'+i).textContent='Tor: '+m.chain;
+  save();
+ }
+ mic.onchange=refresh;$('pos'+i).onchange=save;$('ch'+i).onchange=save;$('name'+i).oninput=save;
+ refresh();
+}
+buildTrack(0);buildTrack(1);
+$('nt').value=String(saved.nt||2);
+function updNt(){
+ const one=$('nt').value==='1';
+ const tr=document.querySelectorAll('#trkBox .trk');if(tr[1])tr[1].hidden=one;
+ if(tr[0])tr[0].querySelector('h3').textContent=one?'Tor':'Tor 1';
+ $('durL').textContent=one?'Czas czytania':'Czas czytania na osobę';
+ if($('status'))$('status').textContent=one?'Gotowy. Czyta jedna osoba.':'Gotowy. Najpierw czyta Tor 1, potem Tor 2.';
+}
+
+function cfgNow(light){
+ const c={profile:$('profile').value,strength:+$('strength').value/100,match:+$('match').value/100,boost:+$('boost').value,dur:+$('dur').value,nt:+$('nt').value,
+  tracks:[0,1].map(i=>({name:$('name'+i).value.trim()||('Tor '+(i+1)),mic:$('mic'+i).value,pos:$('pos'+i).value,ch:+$('ch'+i).value}))};
+ return c;
+}
+if(saved.profile)$('profile').value=saved.profile;
+if(saved.strength)$('strength').value=Math.round(saved.strength*100);
+if(saved.match!=null)$('match').value=Math.round(saved.match*100);
+if(saved.dur)$('dur').value=saved.dur;
+if(saved.boost!=null)$('boost').value=String(saved.boost);
+function updUi(){
+ $('profDesc').textContent=PROFILES[$('profile').value].desc;
+ $('strOut').textContent=$('strength').value+'%';
+ $('matOut').textContent=$('match').value+'%';
+ save();
+}
+['profile','strength','match','boost','dur'].forEach(id=>{$(id).oninput=updUi;$(id).onchange=updUi});
+$('nt').onchange=()=>{updNt();save()};
+updUi();updNt();
+function setStatus(t){$('status').textContent=t}
+
+async function listDevices(){
+ try{
+  const ds=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audioinput');
+  const cur=$('dev').value,s=$('dev');
+  s.innerHTML='<option value="">Domyślne</option>';
+  ds.forEach((d,i)=>{const o=document.createElement('option');o.value=d.deviceId;o.textContent=d.label||('Wejście '+(i+1));s.appendChild(o)});
+  s.value=cur;
+ }catch(e){}
+}
+
+/* ====== nagrywanie ====== */
+async function startRec(){
+ const cfg=cfgNow();
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){setStatus('Ta przeglądarka nie udostępnia mikrofonu. Wczytaj nagranie z pliku poniżej.');return}
+ let stream;
+ try{
+  const dev=$('dev').value;
+  stream=await navigator.mediaDevices.getUserMedia({audio:{deviceId:dev?{exact:dev}:undefined,echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:{ideal:8}}});
+ }catch(err){
+  setStatus('Brak dostępu do mikrofonu ('+(err&&err.name?err.name:'błąd')+'). Zezwól na mikrofon albo wczytaj nagranie z pliku.');return;
+ }
+ listDevices();
+ const AC=window.AudioContext||window.webkitAudioContext,ctx=new AC();
+ try{await ctx.resume()}catch(e){}
+ const track=stream.getAudioTracks()[0],nCh=Math.max(1,Math.min(8,(track.getSettings().channelCount)||1));
+ const NT=cfg.nt,need=Math.max(...cfg.tracks.slice(0,NT).map(t=>t.ch));
+ const src=ctx.createMediaStreamSource(stream),proc=ctx.createScriptProcessor(4096,nCh,1),zero=ctx.createGain();
+ zero.gain.value=0;
+ const chunks=[[],[]],peaks=[0,0];
+ proc.onaudioprocess=e=>{
+  for(let k=0;k<NT;k++){
+   const idx=Math.min(cfg.tracks[k].ch-1,e.inputBuffer.numberOfChannels-1),d=e.inputBuffer.getChannelData(idx);
+   chunks[k].push(new Float32Array(d));
+   let m=0;for(let i=0;i<d.length;i++){const a=Math.abs(d[i]);if(a>m)m=a}peaks[k]=m;
+  }
+ };
+ src.connect(proc);proc.connect(zero);zero.connect(ctx.destination);
+ rec={ctx,stream,proc,src,chunks,peaks,t0:performance.now(),dur:cfg.dur*NT,half:cfg.dur,NT,cfg,done:false,nCh};
+ $('start').hidden=true;$('stop').hidden=false;$('report').innerHTML='';
+ let warn='';
+ if(NT>1&&nCh<2)warn=' UWAGA: przeglądarka widzi tylko 1 kanał wejścia – oba tory dostaną ten sam sygnał. Użyj trybu pliku.';
+ else if(need>nCh)warn=' UWAGA: wejście ma '+nCh+' kanały, a wybrano kanał '+need+'.';
+ rec.warn=warn;
+ rec.timer=setInterval(()=>{
+  const el=(performance.now()-rec.t0)/1000;
+  $('prog').style.width=Math.min(100,el/rec.dur*100)+'%';
+  for(let k=0;k<NT;k++){
+   const pdb=20*Math.log10(rec.peaks[k]+1e-9);
+   $('meter'+k).style.width=Math.max(0,Math.min(100,(pdb+60)/60*100))+'%';
+   $('meter'+k).style.background=pdb>-3?'var(--rd)':pdb>-12?'var(--ac)':'var(--gr)';
+  }
+  const who=el<rec.half?0:1;
+  setStatus('Nagrywam · teraz czyta: '+cfg.tracks[who].name+(NT>1?' (Tor '+(who+1)+')':'')+' · '+Math.max(0,Math.ceil(rec.dur-el))+' s'+rec.warn);
+  if(el>=rec.dur)finishRec();
+ },100);
+}
+function finishRec(){
+ if(!rec||rec.done)return;
+ rec.done=true;clearInterval(rec.timer);
+ const{ctx,stream,proc,src,chunks,cfg}=rec,fs=ctx.sampleRate;
+ try{src.disconnect();proc.disconnect()}catch(e){}
+ stream.getTracks().forEach(t=>t.stop());
+ try{ctx.close()}catch(e){}
+ const xs=chunks.slice(0,cfg.nt).map(cs=>{
+  let total=0;cs.forEach(c=>total+=c.length);
+  const x=new Float32Array(total);let o=0;cs.forEach(c=>{x.set(c,o);o+=c.length});
+  return x.subarray(Math.min(Math.round(0.25*fs),total));
+ });
+ rec=null;$('start').hidden=false;$('stop').hidden=true;$('prog').style.width='100%';
+ [0,1].forEach(k=>$('meter'+k).style.width='0');
+ runAnalysis(xs,fs,cfg);
+}
+function runAnalysis(xs,fs,cfg){
+ setStatus('Analizuję próbki…');
+ setTimeout(()=>{
+  const n=xs.length;
+  const chs=xs.map((x,k)=>({x,mic:cfg.tracks[k].mic,place:cfg.tracks[k].pos}));
+  let res;
+  try{res=analyzePair(chs,fs,cfg)}catch(err){res={error:'Błąd analizy: '+err.message}}
+  last={res,cfg,n};renderReport(res,cfg,n);
+  setStatus(res.error?'Analiza nie powiodła się.':'Gotowe. Wpisz ustawienia w mikserze i zmierz ponownie, żeby sprawdzić efekt.');
+  $('report').scrollIntoView({behavior:'smooth',block:'start'});
+ },60);
+}
+$('start').onclick=startRec;
+$('stop').onclick=finishRec;
+
+/* ====== plik ====== */
+$('file').onchange=async e=>{
+ const f=e.target.files[0];if(!f)return;
+ setStatus('Wczytuję i dekoduję plik…');$('report').innerHTML='';
+ try{
+  const AC=window.AudioContext||window.webkitAudioContext,ctx=new AC();
+  const buf=await f.arrayBuffer();
+  const ab=await new Promise((ok,no)=>{const p=ctx.decodeAudioData(buf,ok,no);if(p&&p.then)p.then(ok,no)});
+  const cfg=cfgNow(),nc=ab.numberOfChannels,fs=ab.sampleRate;try{ctx.close()}catch(_){}
+  const get=k=>new Float32Array(ab.getChannelData(Math.min(nc-1,Math.max(0,cfg.tracks[k].ch-1))));
+  let xs;
+  if(cfg.nt===1){xs=[get(0)];setStatus('Analizuję jeden tor.')}
+  else if(nc<2){xs=[get(0)];setStatus('Plik jest mono – analizuję tylko Tor 1.')}
+  else{
+   xs=[get(0),get(1)];
+   if(Math.min(nc-1,cfg.tracks[0].ch-1)===Math.min(nc-1,cfg.tracks[1].ch-1)){xs=[new Float32Array(ab.getChannelData(0)),new Float32Array(ab.getChannelData(1))]}
+  }
+  runAnalysis(xs,fs,cfg);
+ }catch(err){setStatus('Nie udało się odczytać pliku audio. Spróbuj WAV lub MP3.')}
+ e.target.value='';
+};
+
+/* ====== raport ====== */
+function drawSpectrum(cv,R){
+ const dpr=window.devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;
+ if(!W)return;
+ cv.width=W*dpr;cv.height=H*dpr;const g=cv.getContext('2d');g.scale(dpr,dpr);
+ const B=R.bands,ml=30,mr=8,mt=8,mb=20,w=W-ml-mr,h=H-mt-mb;
+ const l0=Math.log10(50),l1=Math.log10(16000),X=f=>ml+(Math.log10(f)-l0)/(l1-l0)*w;
+ let lo=1e9,hi=-1e9;
+ for(let i=0;i<B.centers.length;i++){if(!B.valid[i])continue;for(const a of [B.measN,B.target,B.pred]){lo=Math.min(lo,a[i]);hi=Math.max(hi,a[i])}}
+ lo=Math.floor((lo-2)/5)*5;hi=Math.ceil((hi+2)/5)*5;
+ const Y=v=>mt+(hi-v)/(hi-lo)*h;
+ g.font='10px system-ui';g.fillStyle='#8b949e';g.strokeStyle='#262d36';g.lineWidth=1;
+ for(let v=lo;v<=hi;v+=5){g.beginPath();g.moveTo(ml,Y(v));g.lineTo(W-mr,Y(v));g.stroke();g.textAlign='right';g.fillText(v,ml-4,Y(v)+3)}
+ g.textAlign='center';
+ for(const f of [100,200,500,1000,2000,5000,10000]){g.beginPath();g.moveTo(X(f),mt);g.lineTo(X(f),mt+h);g.stroke();g.fillText(f>=1000?(f/1000)+'k':f,X(f),H-6)}
+ function line(a,col,dash,wd){
+  g.strokeStyle=col;g.lineWidth=wd;g.setLineDash(dash);g.beginPath();let st=false;
+  for(let i=0;i<B.centers.length;i++){if(!B.valid[i])continue;const x=X(B.centers[i]),y=Y(a[i]);st?g.lineTo(x,y):g.moveTo(x,y);st=true}
+  g.stroke();g.setLineDash([]);
+ }
+ line(B.measN,'#8b949e',[],1.8);
+ line(B.target,'#f5a524',[6,4],2);
+ line(B.pred,'#3fb950',[],2.4);
+}
+function cls(v){const a=Math.abs(v);return a<1.5?'ok':a<3?'mid':'bad'}
+function word(v){return Math.abs(v)<1.5?'OK':v>0?'za dużo':'za mało'}
+
+function chText(R,t,cfg){
+ const m=MICS[t.mic],e=R.eq,c=R.comp;
+ if(R.error)return t.name+' (Tor '+t.k+'): '+R.error;
+ const eqL=(n,o,x)=>o.g===0?n+': bez zmian (0 dB)':n+': '+x;
+ return[t.name+' – Tor '+t.k+' – '+m.label,
+ ' Poziom: '+(Math.abs(R.gainDelta)<2?'bez zmian':'zmień o '+sgn(R.gainDelta,0)+' dB'),
+ ' HPF: '+R.hpf+' Hz, 18 dB/okt.',
+ ' EQ LF (półka): '+eqL('',e.lf,fHz(e.lf.f)+', '+sgn(e.lf.g)+' dB').replace(': : ',': '),
+ ' EQ MF (dzwon): '+eqL('',e.mf,fHz(e.mf.f)+', Q '+fmt(e.mf.q,1)+', '+sgn(e.mf.g)+' dB').replace(': : ',': '),
+ ' EQ HF (półka): '+eqL('',e.hf,fHz(e.hf.f)+', '+sgn(e.hf.g)+' dB').replace(': : ',': '),
+ ' Kompresor: próg '+fmt(c.thr,1)+' dBFS, ratio '+fmt(c.ratio,1)+':1, atak '+c.atk+' ms, release '+c.rel+' ms, knee '+c.knee+' dB, makeup +'+c.makeup+' dB'].join('\n');
+}
+function reportTextAll(res,cfg,n){
+ const P=PROFILES[cfg.profile];
+ let s='RAPORT – barwa '+P.name+' – wyrównanie '+(n>1?'2 torów':'1 toru')+'\n';
+ if(res.pair&&res.pair.levelBefore!=null)s+='Różnica głośności A–B: '+sgn(res.pair.levelBefore)+' dB → '+sgn(res.pair.levelAfter)+' dB; różnica barwy: '+fmt(res.pair.timbreBefore)+' → '+fmt(res.pair.timbreAfter)+' dB RMS\n';
+ s+='\n'+res.ch.map((R,k)=>chText(R,{name:cfg.tracks[k].name,mic:cfg.tracks[k].mic,k:k+1},cfg)).join('\n\n');
+ return s;
+}
+
+function chHtml(R,k,t,cfg){
+ const m=MICS[t.mic],P=PROFILES[cfg.profile];
+ if(R.error)return'<div class="card"><h2>'+t.name+' · Tor '+(k+1)+'</h2><div class="warn err">'+R.error+'</div></div>';
+ const e=R.eq,c=R.comp;
+ const eqRow=(name,typ,o,q)=>'<tr><td>'+name+'</td><td>'+typ+'</td>'+(o.g===0?'<td class="n" colspan="3" style="color:var(--mu)">bez zmian (0 dB)</td>':'<td class="n">'+fHz(o.f)+'</td><td class="n">'+(q?fmt(q,1):'0,71')+'</td><td class="n"><b>'+sgn(o.g)+' dB</b></td>')+'</tr>';
+ const posLabel=(POS[m.kind].find(p=>p[0]===t.pos)||[0,''])[1];
+ let h='<details class="card" open><summary>'+t.name+' · Tor '+(k+1)+'</summary>';
+ h+='<p class="chain">'+m.label+' · '+posLabel+'</p><p class="note">'+m.chain+'</p>';
+ R.warnings.forEach(w=>h+='<div class="warn">'+w+'</div>');
+ h+='<div class="sec"><h3>1. Poziom</h3>'+(Math.abs(R.gainDelta)<2?'<div class="big ok">Poziom OK</div>':'<div class="big">'+sgn(R.gainDelta,0)+' dB</div>')+
+  '<p class="note">Głośność mowy teraz '+fmt(R.lufs,1)+' LUFS, szczyty ok. '+fmt(R.peakTyp,0)+' dBFS. Zmiana uwzględnia efekt EQ ('+sgn(R.eqDelta)+' dB) i jest liczona tak, żeby oba tory miały tę samą głośność mowy, a szczyty głośnych sylab wypadały ok. −14 dBFS. Zmień gain (najpierw w nadajniku, dokładnie trimem w 888).</p></div>';
+ h+='<div class="sec"><h3>2. Filtr górnoprzepustowy</h3><div class="big">HPF '+R.hpf+' Hz</div><p class="note">18 dB/okt. Dobrany do wysokości głosu ('+fmt(R.f0,0)+' Hz), profilu i mikrofonu.</p></div>';
+ h+='<div class="sec"><h3>3. Equalizer (3 pasma)</h3><table><tr><th>Pasmo</th><th>Typ</th><th>Częst.</th><th>Q</th><th>Gain</th></tr>'+
+  eqRow('Niskie','półka',e.lf,0)+eqRow('Średnie','dzwon',e.mf,e.mf.q)+eqRow('Wysokie','półka',e.hf,0)+'</table>'+
+  '<canvas id="spec'+k+'" style="height:210px;margin-top:10px"></canvas>'+
+  '<div class="legend"><span><i style="background:#8b949e"></i>Głos teraz</span><span><i style="background:#f5a524"></i>Cel: '+P.name+'</span><span><i style="background:#3fb950"></i>Po korekcji</span></div>'+
+  '<table style="margin-top:12px"><tr><th>Pasmo</th><th>Teraz</th><th>Po korekcji</th></tr>'+
+  R.groups.map(g=>'<tr><td>'+g.name+'</td><td class="n '+cls(g.before)+'">'+sgn(g.before)+' dB · '+word(g.before)+'</td><td class="n '+cls(g.after)+'">'+sgn(g.after)+' dB</td></tr>').join('')+'</table>'+
+  '<p class="note">Średnie odchylenie od celu: '+fmt(R.errBefore,1)+' dB → '+fmt(R.errAfter,1)+' dB. '+(R.boostMax>0?'Największe podbicie: '+sgn(R.boostMax)+' dB.':'EQ tylko tnie, bez podbić.')+' Oba tory używają tego samego typu filtrów, więc przesunięcia fazowe są podobne.</p></div>';
+ h+='<div class="sec"><h3>4. Kompresor</h3><table>'+
+  '<tr><td>Próg</td><td class="n"><b>'+fmt(c.thr,1)+' dBFS</b></td><td class="note">≈ '+fmt(c.thrBelowP90,1)+' dB poniżej głośnych sylab</td></tr>'+
+  '<tr><td>Ratio</td><td class="n"><b>'+fmt(c.ratio,1)+' : 1</b></td><td></td></tr>'+
+  '<tr><td>Atak</td><td class="n"><b>'+c.atk+' ms</b></td><td></td></tr>'+
+  '<tr><td>Release</td><td class="n"><b>'+c.rel+' ms</b></td><td></td></tr>'+
+  '<tr><td>Knee</td><td class="n"><b>'+c.knee+' dB</b></td><td class="note">miękkie, jeśli możliwe</td></tr>'+
+  '<tr><td>Makeup</td><td class="n"><b>+'+c.makeup+' dB</b></td><td class="note">mowa ≈ '+c.rmsTarget+' dBFS RMS</td></tr></table>'+
+  '<p class="note">Spodziewana redukcja: średnio '+fmt(c.grAvg,1)+' dB, na głośnych sylabach ok. '+fmt(c.grPeak,1)+' dB. Próg podano po ustawieniu poziomu z punktu 1. Oba tory mają te same czasy i ratio, więc pracują spójnie.</p></div>';
+ h+='<div class="sec"><h3>Uwagi do toru</h3><ul class="n">'+m.info.map(s=>'<li>'+s+'</li>').join('')+'</ul></div>';
+ h+='</details>';
+ return h;
+}
+
+function renderReport(res,cfg,n){
+ const el=$('report');
+ if(res.error){el.innerHTML='<div class="warn err">'+res.error+'</div>';return}
+ const P=PROFILES[cfg.profile];
+ let h='';
+ const okCh=res.ch.filter(r=>!r.error);
+ h+='<div class="card"><h2>Podsumowanie · barwa '+P.name+'</h2>';
+ h+='<table><tr><th>Tor</th><th>Mikrofon</th><th>Mowa</th><th>Głośność mowy</th></tr>'+
+  res.ch.map((R,k)=>'<tr><td>'+cfg.tracks[k].name+'</td><td>'+MICS[cfg.tracks[k].mic].label.split(' – ')[0]+'</td>'+(R.error?'<td colspan="2" class="bad">brak wyniku</td>':'<td class="n">'+fmt(R.speechSec,1)+' s</td><td class="n">'+fmt(R.lufs,1)+' → '+fmt(R.lufsOut,1)+' LUFS</td>')+'</tr>').join('')+'</table>';
+ if(res.pair&&res.pair.levelBefore!=null){
+  const p=res.pair;
+  h+='<p class="note">Różnica głośności mowy między torami (ITU-R BS.1770): <b>'+sgn(p.levelBefore)+' dB</b> → po korekcji ok. <b>'+sgn(p.levelAfter)+' dB</b>.</p>'+
+   '<p class="note">Różnica barwy między torami (RMS 125 Hz–10 kHz): <b>'+fmt(p.timbreBefore,1)+' dB</b> → <b>'+fmt(p.timbreAfter,1)+' dB</b>. Resztę różnicy zostawiono celowo, żeby głosy brzmiały naturalnie (suwak „Wyrównanie głosów”).</p>';
+ }
+ if(n<2)h+='<p class="note">Analizowano tylko jeden tor.</p>';
+ h+='</div>';
+ res.ch.forEach((R,k)=>{h+=chHtml(R,k,{name:cfg.tracks[k].name,mic:cfg.tracks[k].mic,pos:cfg.tracks[k].pos},cfg)});
+ if(okCh.length)h+='<button class="copy" id="copyBtn">Kopiuj raport</button>';
+ el.innerHTML=h;
+ res.ch.forEach((R,k)=>{if(!R.error){const cv=$('spec'+k);if(cv)drawSpectrum(cv,R)}});
+ const cb=$('copyBtn');
+ if(cb)cb.onclick=async()=>{
+  const t=reportTextAll(res,cfg,n);let ok=false;
+  try{await navigator.clipboard.writeText(t);ok=true}catch(_){
+   try{const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();ok=document.execCommand('copy');ta.remove()}catch(__){}
+  }
+  cb.textContent=ok?'Skopiowano ✓':'Nie udało się skopiować';
+  setTimeout(()=>cb.textContent='Kopiuj raport',1800);
+ };
+}
+window.addEventListener('resize',()=>{
+ if(!last||last.res.error)return;
+ last.res.ch.forEach((R,k)=>{if(!R.error){const cv=$('spec'+k);if(cv)drawSpectrum(cv,R)}});
+});
+if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)setStatus('Mikrofon niedostępny w tej przeglądarce – wczytaj nagranie z pliku.');
+</script>
+</body>
+</html>
