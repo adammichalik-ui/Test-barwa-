@@ -1,0 +1,20 @@
+DeRoom Live - uruchomienie na iPhonie
+
+1. Aplikacja musi być pod adresem https:// (inaczej Safari nie da dostępu do wejścia audio).
+   Najprościej (z komputera): rozpakuj ZIP, wejdź na https://app.netlify.com/drop
+   i przeciągnij cały folder "deroom". Albo wrzuć pliki do repozytorium i włącz GitHub Pages.
+2. Podłącz kartę USB (zgodną z "class compliant") do iPhone'a, słuchawki do karty.
+3. Otwórz adres w Safari, poczekaj na "Start" (pierwsze pobranie ok. 20 MB), naciśnij Start
+   i pozwól na mikrofon. Potem "Odsłuch: wł.".
+4. Opcjonalnie: Udostępnij > Do ekranu początkowego.
+
+Phantom 48 V i gain ustawiasz na karcie. Wyłącz w karcie monitoring bezpośredni,
+inaczej usłyszysz oryginał razem z obróbką.
+Nie zmieniaj trybu mikrofonu w Centrum sterowania na "Izolacja głosu".
+
+Tło i hałas: w ciszy naciśnij "Naucz szum". Po zmianie miejsca naucz ponownie.
+WPE usuwa odbicia w cichym pomieszczeniu. Przy dużym hałasie ustaw WPE na "wył." (preset Hałas).
+Opóźnienie: przycisk "Zmierz rzeczywiste opóźnienie" (słuchawka przy mikrofonie lub kabel).
+
+Kod silnika: folder source/ (engine.c, export.py, build.sh).
+Model: DeepFilterNet3 LL, Hendrik Schröter, licencja MIT/Apache-2.0.
